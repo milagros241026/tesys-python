@@ -5,6 +5,7 @@ import com.paginaweb.back.repositories.PlayerRepository;
 import com.paginaweb.back.repositories.TournamentRepository;
 import com.paginaweb.back.Auth.AuthController;
 import com.paginaweb.back.Auth.AuthController.LoginRequest;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,6 +34,9 @@ class BackApplicationTests {
 	@Autowired
 	private MatchRepository matchRepository;
 
+	@Autowired
+	private ObjectMapper objectMapper;
+
 	@Test
 	void contextLoads() {
 	}
@@ -55,8 +59,28 @@ class BackApplicationTests {
 
 	@Test
 	void seedsPlayersTournamentsAndMatch() {
-		org.assertj.core.api.Assertions.assertThat(playerRepository.count()).isGreaterThanOrEqualTo(12);
+		org.assertj.core.api.Assertions.assertThat(playerRepository.count()).isEqualTo(6);
 		org.assertj.core.api.Assertions.assertThat(tournamentRepository.count()).isGreaterThanOrEqualTo(4);
 		org.assertj.core.api.Assertions.assertThat(matchRepository.count()).isGreaterThanOrEqualTo(1);
+
+		var alcaraz = playerRepository.findByName("Carlos Alcaraz").orElseThrow();
+		org.assertj.core.api.Assertions.assertThat(alcaraz.getBirthDate())
+				.isEqualTo(java.time.LocalDate.of(2003, 5, 5));
+		org.assertj.core.api.Assertions.assertThat(alcaraz.getCircuit())
+				.isEqualTo(com.paginaweb.back.models.Player.Circuit.ATP);
+		org.assertj.core.api.Assertions.assertThat(alcaraz.getImageUrl())
+				.isEqualTo("/jugadores/alcaraz.jpg");
+	}
+
+	@Test
+	void playerAndTournamentJsonIncludeIds() throws Exception {
+		var alcaraz = playerRepository.findByName("Carlos Alcaraz").orElseThrow();
+		var playerJson = objectMapper.readTree(objectMapper.writeValueAsString(alcaraz));
+		var tournamentJson = objectMapper.readTree(objectMapper.writeValueAsString(tournamentRepository.findAll().get(0)));
+
+		org.assertj.core.api.Assertions.assertThat(playerJson.hasNonNull("id")).isTrue();
+		org.assertj.core.api.Assertions.assertThat(playerJson.get("birthDate").asString())
+				.isEqualTo("2003-05-05");
+		org.assertj.core.api.Assertions.assertThat(tournamentJson.hasNonNull("id")).isTrue();
 	}
 }

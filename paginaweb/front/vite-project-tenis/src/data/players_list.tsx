@@ -1,89 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CircularProgress } from '@mui/material';
 import { Star } from 'lucide-react';
-import PlayerProfile, { type JugadorPerfil } from '../components/PlayerProfile';
+import PlayerProfile from '../components/PlayerProfile';
 import RankingFAQ from '../components/RankingFAQ';
 import { alternarFavorito, guardarFavoritos, leerFavoritos } from './favorites';
+import { getPlayers, type Jugador } from '../services/players';
 import './jugadores.css';
-
-interface Jugador extends JugadorPerfil {
-  id: number;
-}
 
 type FiltroCircuito = 'Todos' | 'ATP' | 'WTA';
 type OrdenJugadores = 'ranking' | 'edad' | 'nombre';
-
-const jugadores: Jugador[] = [
-  {
-    id: 1,
-    nombre: 'Carlos Alcaraz',
-    pais: 'España 🇪🇸',
-    nacimiento: '2003-05-05',
-    mano: 'Derecha',
-    imagen: '/jugadores/alcaraz.jpg',
-    foto: {
-      autor: 'Barcex',
-      licencia: 'CC BY-SA 4.0',
-      fuente: 'https://commons.wikimedia.org/wiki/File:25th_Laureus_World_Sports_Awards_-_Red_Carpet_-_Carlos_Alcaraz_-_240422_192324_(cropped).jpg',
-    },
-    ranking: 3,
-    circuito: 'ATP'
-  },
-  {
-    id: 2,
-    nombre: 'Jannik Sinner',
-    pais: 'Italia 🇮🇹',
-    nacimiento: '2001-08-16',
-    mano: 'Derecha',
-    imagen: '/jugadores/sinner.jpg',
-    foto: {
-      autor: 'Hameltion',
-      licencia: 'CC BY-SA 4.0',
-      fuente: 'https://commons.wikimedia.org/wiki/File:Jannik_Sinner_(2024_US_Open)_04_(cropped).jpg',
-    },
-    ranking: 2,
-    circuito: 'ATP'
-  },
-  {
-    id: 3,
-    nombre: 'Novak Djokovic',
-    pais: 'Serbia 🇷🇸',
-    nacimiento: '1987-05-22',
-    mano: 'Derecha',
-    imagen: '/jugadores/djokovic.png',
-    ranking: 12,
-    circuito: 'ATP'
-  },
-  {
-    id: 4,
-    nombre: 'Alexander Zverev',
-    pais: 'Alemania 🇩🇪',
-    nacimiento: '1997-04-20',
-    mano: 'Derecha',
-    imagen: '/jugadores/zverev.png',
-    ranking: 1,
-    circuito: 'ATP'
-  },
-  {
-    id: 5,
-    nombre: 'Iga Swiatek',
-    pais: 'Polonia 🇵🇱',
-    nacimiento: '2001-05-31',
-    mano: 'Derecha',
-    imagen: '/jugadores/swiatek.png',
-    ranking: 9,
-    circuito: 'WTA'
-  },
-  {
-    id: 6,
-    nombre: 'Aryna Sabalenka',
-    pais: 'Bielorrusia 🇧🇾',
-    nacimiento: '1998-05-05',
-    mano: 'Derecha',
-    imagen: '/jugadores/sabalenka.png',
-    ranking: 2,
-    circuito: 'WTA'
-  }
-];
 
 function calcularEdad(fechaNacimiento: string): number {
   const hoy = new Date();
@@ -104,23 +29,27 @@ function calcularEdad(fechaNacimiento: string): number {
 }
 
 function Jugadores() {
+  const [jugadores, setJugadores] = useState<Jugador[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState('');
   const [filtroCircuito, setFiltroCircuito] = useState<FiltroCircuito>('Todos');
   const [ordenJugadores, setOrdenJugadores] = useState<OrdenJugadores>('ranking');
-  const [favoritos, setFavoritos] = useState<number[]>(() =>
-    leerFavoritos(localStorage, jugadores.map((jugador) => jugador.id))
-  );
+  const [favoritos, setFavoritos] = useState<string[]>([]);
+  const [favoritosInicializados, setFavoritosInicializados] = useState(false);
   const [soloFavoritos, setSoloFavoritos] = useState(false);
   const [perfilAbierto, setPerfilAbierto] = useState<Jugador | null>(null);
-  const [jugadorAId, setJugadorAId] = useState(1);
-  const [jugadorBId, setJugadorBId] = useState(2);
+  const [jugadorAId, setJugadorAId] = useState('');
+  const [jugadorBId, setJugadorBId] = useState('');
 
   const jugadorA = jugadores.find((jugador) => jugador.id === jugadorAId) ?? jugadores[0];
-  const jugadorB = jugadores.find((jugador) => jugador.id === jugadorBId) ?? jugadores[1];
+  const jugadorB = jugadores.find((jugador) => jugador.id === jugadorBId) ?? jugadores[1] ?? jugadorA;
 
   const enfrentamientos = useMemo(() => {
-    const pairIds = [jugadorA.id, jugadorB.id].sort((a, b) => a - b);
-    const semilla = pairIds[0] * 17 + pairIds[1] * 31;
+    if (!jugadorA || !jugadorB) return [];
+
+    const pairIds = [jugadorA.id, jugadorB.id].sort();
+    const semilla = pairIds.join('').split('').reduce((suma, caracter) => suma + caracter.charCodeAt(0), 0);
     const torneos = ['Roland Garros', 'Wimbledon', 'US Open', 'Masters 1000'];
     const superficies = ['Polvo de ladrillo', 'Césped', 'Dura'];
     return Array.from({ length: 5 }, (_, index) => {
@@ -139,14 +68,46 @@ function Jugadores() {
     });
   }, [jugadorA, jugadorB]);
 
-  const victoriasA = enfrentamientos.filter((partido) => partido.ganador === jugadorA.nombre).length;
+  const victoriasA = jugadorA
+    ? enfrentamientos.filter((partido) => partido.ganador === jugadorA.nombre).length
+    : 0;
   const victoriasB = enfrentamientos.length - victoriasA;
 
   useEffect(() => {
-    guardarFavoritos(localStorage, favoritos);
-  }, [favoritos]);
+    let vigente = true;
 
-  const toggleFavorito = (jugadorId: number) => {
+    const cargarJugadores = async () => {
+      try {
+        const datos = await getPlayers();
+        if (!vigente) return;
+
+        setJugadores(datos);
+        setJugadorAId(datos[0]?.id ?? '');
+        setJugadorBId(datos[1]?.id ?? datos[0]?.id ?? '');
+        setFavoritos(leerFavoritos(localStorage, datos.map((jugador) => jugador.id)));
+        setFavoritosInicializados(true);
+      } catch (error) {
+        if (vigente) {
+          setError(error instanceof Error ? error.message : 'No se pudieron cargar los jugadores');
+        }
+      } finally {
+        if (vigente) setCargando(false);
+      }
+    };
+
+    void cargarJugadores();
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (favoritosInicializados) {
+      guardarFavoritos(localStorage, favoritos);
+    }
+  }, [favoritos, favoritosInicializados]);
+
+  const toggleFavorito = (jugadorId: string) => {
     setFavoritos((actuales) => alternarFavorito(actuales, jugadorId));
   };
 
@@ -168,7 +129,24 @@ function Jugadores() {
 
         return comparacion || a.nombre.localeCompare(b.nombre, 'es');
       });
-  }, [busqueda, filtroCircuito, favoritos, ordenJugadores, soloFavoritos]);
+  }, [busqueda, filtroCircuito, favoritos, ordenJugadores, soloFavoritos, jugadores]);
+
+  if (cargando) {
+    return (
+      <div className="jugadores-cargando" role="status">
+        <CircularProgress size={28} aria-label="Cargando jugadores" />
+        <span>Cargando jugadores...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return <p className="jugadores-vacio" role="alert">No se pudieron cargar los jugadores: {error}</p>;
+  }
+
+  if (!jugadorA || !jugadorB) {
+    return <p className="jugadores-vacio" role="status">No hay jugadores disponibles.</p>;
+  }
 
   return (
     <section className="jugadores">
@@ -341,7 +319,7 @@ function Jugadores() {
         <div className="h2h-selectors">
           <label>Jugador 1
             <select value={jugadorAId} onChange={(event) => {
-              const id = Number(event.target.value);
+              const id = event.currentTarget.value;
               setJugadorAId(id);
               if (id === jugadorBId) setJugadorBId(jugadorAId);
             }}>
@@ -351,7 +329,7 @@ function Jugadores() {
           <span className="h2h-vs">VS</span>
           <label>Jugador 2
             <select value={jugadorBId} onChange={(event) => {
-              const id = Number(event.target.value);
+              const id = event.currentTarget.value;
               setJugadorBId(id);
               if (id === jugadorAId) setJugadorAId(jugadorBId);
             }}>

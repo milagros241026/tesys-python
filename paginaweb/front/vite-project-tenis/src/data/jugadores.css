@@ -91,6 +91,16 @@
   color: #68766d;
 }
 
+.jugadores-cargando {
+  display: flex;
+  min-height: 180px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #68766d;
+  font-size: 13px;
+}
+
 .jugadores-favoritos-toggle {
   display: inline-flex;
   align-items: center;

@@ -1,8 +1,20 @@
-export { authFetch, clearSession, clearSession as logout, SESSION_CLEARED_EVENT } from '../services/api'
+import { authFetch, clearSession, SESSION_CLEARED_EVENT } from '../services/api'
+
+export { authFetch, clearSession, SESSION_CLEARED_EVENT }
+export const logout = clearSession
 
 export function isLoggedIn(): boolean {
+  const token = localStorage.getItem('token')
   const expiresAt = Number(localStorage.getItem('expiresAt'))
-  return localStorage.getItem('token') !== null
-    && Number.isFinite(expiresAt)
-    && expiresAt > Date.now()
+
+  if (!token) {
+    return false
+  }
+
+  if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) {
+    clearSession()
+    return false
+  }
+
+  return true
 }

@@ -29,6 +29,10 @@ public class Tournament {
         this.description = description;
     }
 
+    public UUID getId() {
+        return id;
+    }
+
     public String getName(){
         return name;
     }

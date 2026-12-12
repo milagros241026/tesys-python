@@ -12,22 +12,42 @@ function createStorage(initialValue: string | null = null) {
 }
 
 describe('favoritos de jugadores', () => {
-  it('carga solo IDs enteros que existen en la lista de jugadores', () => {
-    const storage = createStorage('1,2,99,abc,3.5');
+  it('carga solo IDs UUID que existen en la lista de jugadores', () => {
+    const storage = createStorage(
+      '550e8400-e29b-41d4-a716-446655440000,550e8400-e29b-41d4-a716-446655440001,invalid',
+    );
 
-    expect(leerFavoritos(storage, [1, 2, 3])).toEqual([1, 2]);
+    expect(leerFavoritos(storage, [
+      '550e8400-e29b-41d4-a716-446655440000',
+      '550e8400-e29b-41d4-a716-446655440001',
+      '550e8400-e29b-41d4-a716-446655440002',
+    ])).toEqual([
+      '550e8400-e29b-41d4-a716-446655440000',
+      '550e8400-e29b-41d4-a716-446655440001',
+    ])
   });
 
   it('persiste los favoritos para poder cargarlos nuevamente', () => {
     const storage = createStorage();
 
-    guardarFavoritos(storage, [2, 4]);
+    guardarFavoritos(storage, [
+      '550e8400-e29b-41d4-a716-446655440001',
+      '550e8400-e29b-41d4-a716-446655440003',
+    ]);
 
-    expect(leerFavoritos(storage, [1, 2, 3, 4])).toEqual([2, 4]);
+    expect(leerFavoritos(storage, [
+      '550e8400-e29b-41d4-a716-446655440000',
+      '550e8400-e29b-41d4-a716-446655440001',
+      '550e8400-e29b-41d4-a716-446655440002',
+      '550e8400-e29b-41d4-a716-446655440003',
+    ])).toEqual([
+      '550e8400-e29b-41d4-a716-446655440001',
+      '550e8400-e29b-41d4-a716-446655440003',
+    ])
   });
 
   it('agrega y quita un jugador sin cambiar los otros favoritos', () => {
-    expect(alternarFavorito([1, 3], 2)).toEqual([1, 3, 2]);
-    expect(alternarFavorito([1, 2, 3], 2)).toEqual([1, 3]);
+    expect(alternarFavorito(['id-1', 'id-3'], 'id-2')).toEqual(['id-1', 'id-3', 'id-2']);
+    expect(alternarFavorito(['id-1', 'id-2', 'id-3'], 'id-2')).toEqual(['id-1', 'id-3']);
   });
 });

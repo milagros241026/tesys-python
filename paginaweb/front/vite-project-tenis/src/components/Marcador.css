@@ -1,0 +1,167 @@
+.marcador-widget {
+  padding: 22px;
+  border: 1px solid #e5ebe4;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 26px #203d240a;
+}
+
+.marcador-toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.marcador-format {
+  display: grid;
+  gap: 7px;
+  color: #59665d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.marcador-format select {
+  min-height: 38px;
+  padding: 0 32px 0 11px;
+  border: 1px solid #dfe7df;
+  border-radius: 8px;
+  background: white;
+  color: #1f3227;
+  font: inherit;
+}
+
+.marcador-format-note {
+  color: #859087;
+  font-size: 11px;
+}
+
+.marcador-table {
+  overflow-x: auto;
+}
+
+.marcador-score-row {
+  display: grid;
+  min-width: 430px;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 8px;
+  border-bottom: 1px solid #edf0ec;
+  text-align: center;
+}
+
+.marcador-score-header {
+  color: #8a968c;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.marcador-player-cell {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.marcador-player-cell input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #1f3227;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.marcador-player-cell input:focus {
+  border-color: #b8cdbb;
+  outline: 2px solid #e8f0e6;
+}
+
+.marcador-server,
+.marcador-winner {
+  flex: 0 0 auto;
+  color: #4b8a68;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.marcador-set-score {
+  color: #46534a;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.marcador-point-score {
+  color: #174c38;
+  font-size: 13px;
+}
+
+.marcador-result {
+  margin: 16px 0 0;
+  color: #174c38;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.marcador-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.marcador-actions button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, opacity .2s;
+}
+
+.marcador-point-button {
+  flex: 1 1 180px;
+  background: #174c38;
+  color: #fff;
+}
+
+.marcador-point-button:hover:not(:disabled) {
+  background: #103b2b;
+}
+
+.marcador-secondary-button {
+  background: #f5f7f4;
+  border-color: #e5ebe4 !important;
+  color: #46534a;
+}
+
+.marcador-secondary-button:hover:not(:disabled) {
+  background: #e9eee8;
+}
+
+.marcador-actions button:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+}
+
+@media (max-width: 600px) {
+  .marcador-widget {
+    padding: 16px 12px;
+  }
+
+  .marcador-toolbar {
+    align-items: start;
+    flex-direction: column;
+  }
+}

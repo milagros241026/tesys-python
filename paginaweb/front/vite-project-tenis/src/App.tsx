@@ -1,5 +1,6 @@
 import { LogOut, Trophy, Users, Sparkles } from 'lucide-react'
 import Curiosidades from './components/curiosidades'
+import Marcador from './components/Marcador'
 import Reglas from './components/rules'
 import TournamentGuide from './components/TournamentGuide'
 import InternationalCups from './components/InternationalCups'
@@ -8,7 +9,7 @@ import RisingStars from './components/RisingStars'
 import Glossary from './components/Glossary'
 import Jugadores from './data/players_list'
 import LoginForm from './login/LoginForm'
-import { clearSession, isLoggedIn, SESSION_CLEARED_EVENT } from './login/AuthFetch'
+import { clearSession, isLoggedIn, logout, SESSION_CLEARED_EVENT } from './login/AuthFetch'
 import { useEffect, useState } from 'react'
 import './App.css'
 
@@ -61,7 +62,9 @@ function App() {
   }
 
   const handleLogout = () => {
-    clearSession()
+    logout()
+    setLoggedIn(false)
+    setUsername('Invitado')
   }
 
   if (!loggedIn) {
@@ -78,7 +81,6 @@ function App() {
     <div className="dashboard">
       <header className="topbar">
         <a className="brand" href="#inicio" aria-label="Tenis Club, inicio">
-          <span className="brand-mark"><Trophy size={20} /></span>
           <span>Tenis<span className="brand-light">Club</span></span>
         </a>
         <nav className="main-nav" aria-label="Navegación principal">
@@ -89,6 +91,7 @@ function App() {
           <a href="#argentina">Argentina</a>
           <a href="#glosario">Glosario</a>
           <a href="#jugadores">Jugadores</a>
+          <a href="#marcador">Marcador</a>
         </nav>
         <div className="profile-menu">
           <span className="avatar">{username.charAt(0).toUpperCase()}</span>
@@ -126,7 +129,13 @@ function App() {
           <div><span className="intro-icon"><Trophy size={18} /></span><div><strong>Pasión por el juego</strong><p>Todo el mundo del tenis, en un lugar</p></div></div>
         </section>
 
-        <Reglas />
+        <section id="reglas" className="content-section rules-section" aria-labelledby="reglas-titulo">
+          <div className="section-heading">
+            <div><p className="eyebrow">APRENDE A JUGAR</p><h2 id="reglas-titulo">Reglas básicas del tenis</h2></div>
+            <span className="section-number">EL JUEGO</span>
+          </div>
+          <Reglas />
+        </section>
 
         <section id="curiosidades" className="content-section curiosity-section">
           <div className="section-heading">
@@ -148,6 +157,14 @@ function App() {
             <span className="section-number">02 / 02</span>
           </div>
           <Jugadores />
+        </section>
+
+        <section id="marcador" className="content-section marcador-section" aria-labelledby="marcador-titulo">
+          <div className="section-heading">
+            <div><p className="eyebrow">SEGUÍ CADA PUNTO</p><h2 id="marcador-titulo">Marcador del partido</h2></div>
+            <span className="section-number">EN VIVO</span>
+          </div>
+          <Marcador />
         </section>
       </main>
 
