@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react';
+import { CircularProgress } from '@mui/material';
 import type { GrandSlam } from '../types/GrandSlam';
+import { getGrandSlams } from '../services/tournaments';
 
 const torneos = [
   {
@@ -57,46 +60,40 @@ const torneos = [
   },
 ];
 
-const grandSlams: GrandSlam[] = [
-  {
-    id: 1,
-    nombre: 'Australian Open',
-    pais: 'Australia',
-    ciudad: 'Melbourne',
-    superficie: 'Pista dura',
-    fecha: 'Enero',
-    descripcion: 'Primer Grand Slam del año, conocido por su calor intenso y sus encuentros nocturnos.',
-  },
-  {
-    id: 2,
-    nombre: 'Roland Garros',
-    pais: 'Francia',
-    ciudad: 'París',
-    superficie: 'Polvo de ladrillo',
-    fecha: 'Mayo - Junio',
-    descripcion: 'Único Grand Slam sobre polvo de ladrillo, premiado por su exigencia física y técnica.',
-  },
-  {
-    id: 3,
-    nombre: 'Wimbledon',
-    pais: 'Reino Unido',
-    ciudad: 'Londres',
-    superficie: 'Césped',
-    fecha: 'Junio - Julio',
-    descripcion: 'El torneo de tenis más antiguo del mundo, famoso por su césped, tradición y vestimenta blanca.',
-  },
-  {
-    id: 4,
-    nombre: 'US Open',
-    pais: 'Estados Unidos',
-    ciudad: 'Nueva York',
-    superficie: 'Pista dura',
-    fecha: 'Agosto - Septiembre',
-    descripcion: 'Grand Slam disputado en pista dura y reconocido por su ambiente nocturno y su público vibrante.',
-  },
-];
+const SLAM_ACCENTS: Record<string, string> = {
+  'Australian Open': '#2596be',
+  'Roland Garros': '#d9812c',
+  Wimbledon: '#4b7f52',
+  'US Open': '#3b5bdb',
+};
 
 export default function TournamentGuide() {
+  const [grandSlams, setGrandSlams] = useState<GrandSlam[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let vigente = true;
+
+    const cargarGrandSlams = async () => {
+      try {
+        const torneosGrandSlam = await getGrandSlams();
+        if (vigente) setGrandSlams(torneosGrandSlam);
+      } catch (error) {
+        if (vigente) {
+          setError(error instanceof Error ? error.message : 'No se pudieron cargar los torneos');
+        }
+      } finally {
+        if (vigente) setCargando(false);
+      }
+    };
+
+    void cargarGrandSlams();
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
   return (
     <section className="content-section tournament-guide" id="torneos" aria-labelledby="torneos-titulo">
       <style>{`
@@ -118,6 +115,7 @@ export default function TournamentGuide() {
         .grand-slam-heading span { padding:4px 7px; border-radius:20px; background:#edf4ec; color:#174c38; font-size:9px; font-weight:750; }
         .grand-slam-details { color:#64806d; font-size:9px; font-weight:700; }
         .grand-slam-content p { margin:0; color:#68766d; font-size:11px; line-height:1.45; }
+        .grand-slam-state { display:flex; min-height:120px; align-items:center; justify-content:center; gap:10px; margin:0 0 24px; color:#68766d; font-size:12px; }
         @media(max-width:900px) { .tournament-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         @media(max-width:900px) { .grand-slam-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         @media(max-width:600px) { .tournament-guide { padding-top:40px; } .tournament-grid { grid-template-columns:1fr; } .grand-slam-grid { grid-template-columns:1fr; } .tournament-card { padding:13px; } }
@@ -127,26 +125,30 @@ export default function TournamentGuide() {
         <span className="section-number">CATEGORÍAS</span>
       </div>
       <p className="tournament-intro">Conocé los cuatro torneos más importantes y las categorías principales de los circuitos ATP y WTA.</p>
-      <div className="grand-slam-grid">
-        {grandSlams.map((slam) => {
-          const accents: Record<string, string> = {
-            'Australian Open': '#2596be',
-            'Roland Garros': '#d9812c',
-            Wimbledon: '#4b7f52',
-            'US Open': '#3b5bdb',
-          };
-          return (
+      {cargando && (
+        <div className="grand-slam-state" role="status">
+          <CircularProgress size={24} aria-label="Cargando torneos" />
+          <span>Cargando torneos...</span>
+        </div>
+      )}
+      {error && <p className="grand-slam-state" role="alert">No se pudieron cargar los torneos: {error}</p>}
+      {!cargando && !error && grandSlams.length === 0 && (
+        <p className="grand-slam-state" role="status">No hay torneos Grand Slam disponibles.</p>
+      )}
+      {!cargando && !error && grandSlams.length > 0 && (
+        <div className="grand-slam-grid">
+          {grandSlams.map((slam) => (
             <article className="grand-slam-card" key={slam.id}>
-                <div className="grand-slam-accent" style={{ backgroundColor: accents[slam.nombre] }} />
+                <div className="grand-slam-accent" style={{ backgroundColor: SLAM_ACCENTS[slam.nombre] ?? '#174c38' }} />
               <div className="grand-slam-content">
                 <div className="grand-slam-heading"><h3>{slam.nombre}</h3><span>{slam.pais}</span></div>
                 <div className="grand-slam-details">{slam.ciudad} · {slam.superficie} · {slam.fecha}</div>
                 <p>{slam.descripcion}</p>
               </div>
             </article>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
       <div className="tournament-grid">
         {torneos.map((torneo) => (
           <article className="tournament-card" key={`${torneo.circuito}-${torneo.nivel}`}>

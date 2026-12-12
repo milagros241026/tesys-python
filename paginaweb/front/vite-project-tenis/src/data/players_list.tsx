@@ -4,6 +4,7 @@ import { Star } from 'lucide-react';
 import PlayerProfile from '../components/PlayerProfile';
 import RankingFAQ from '../components/RankingFAQ';
 import { alternarFavorito, guardarFavoritos, leerFavoritos } from './favorites';
+import { getHeadToHead, type HeadToHeadResponse } from '../services/matches';
 import { getPlayers, type Jugador } from '../services/players';
 import './jugadores.css';
 
@@ -28,6 +29,11 @@ function calcularEdad(fechaNacimiento: string): number {
   return edad;
 }
 
+function formatearFechaPartido(fecha: string): string {
+  const [anio, mes, dia] = fecha.split('-');
+  return `${dia}/${mes}/${anio}`;
+}
+
 function Jugadores() {
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -41,37 +47,15 @@ function Jugadores() {
   const [perfilAbierto, setPerfilAbierto] = useState<Jugador | null>(null);
   const [jugadorAId, setJugadorAId] = useState('');
   const [jugadorBId, setJugadorBId] = useState('');
+  const [caraACara, setCaraACara] = useState<HeadToHeadResponse | null>(null);
+  const [cargandoCaraACara, setCargandoCaraACara] = useState(true);
+  const [errorCaraACara, setErrorCaraACara] = useState<string | null>(null);
 
   const jugadorA = jugadores.find((jugador) => jugador.id === jugadorAId) ?? jugadores[0];
   const jugadorB = jugadores.find((jugador) => jugador.id === jugadorBId) ?? jugadores[1] ?? jugadorA;
 
-  const enfrentamientos = useMemo(() => {
-    if (!jugadorA || !jugadorB) return [];
-
-    const pairIds = [jugadorA.id, jugadorB.id].sort();
-    const semilla = pairIds.join('').split('').reduce((suma, caracter) => suma + caracter.charCodeAt(0), 0);
-    const torneos = ['Roland Garros', 'Wimbledon', 'US Open', 'Masters 1000'];
-    const superficies = ['Polvo de ladrillo', 'Césped', 'Dura'];
-    return Array.from({ length: 5 }, (_, index) => {
-      const ganador = (semilla + index * 7) % 2 === 0 ? jugadorA : jugadorB;
-      const perdedor = ganador.id === jugadorA.id ? jugadorB : jugadorA;
-      const anio = 2025 - index;
-      return {
-        id: `${pairIds.join('-')}-${index}`,
-        torneo: torneos[(semilla + index) % torneos.length],
-        superficie: superficies[(semilla + index * 2) % superficies.length],
-        fecha: `${String(12 - index * 2).padStart(2, '0')}/06/${anio}`,
-        ganador: ganador.nombre,
-        perdedor: perdedor.nombre,
-        marcador: index % 2 === 0 ? '6-4, 7-5' : '7-6, 3-6, 6-3',
-      };
-    });
-  }, [jugadorA, jugadorB]);
-
-  const victoriasA = jugadorA
-    ? enfrentamientos.filter((partido) => partido.ganador === jugadorA.nombre).length
-    : 0;
-  const victoriasB = enfrentamientos.length - victoriasA;
+  const victoriasA = caraACara?.winsA ?? 0;
+  const victoriasB = caraACara?.winsB ?? 0;
 
   useEffect(() => {
     let vigente = true;
@@ -100,6 +84,35 @@ function Jugadores() {
       vigente = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!jugadorAId || !jugadorBId) {
+      setCaraACara(null);
+      return;
+    }
+
+    let vigente = true;
+    setCargandoCaraACara(true);
+    setErrorCaraACara(null);
+
+    const cargarCaraACara = async () => {
+      try {
+        const resultado = await getHeadToHead(jugadorAId, jugadorBId);
+        if (vigente) setCaraACara(resultado);
+      } catch (error) {
+        if (vigente) {
+          setErrorCaraACara(error instanceof Error ? error.message : 'No se pudo cargar el cara a cara');
+        }
+      } finally {
+        if (vigente) setCargandoCaraACara(false);
+      }
+    };
+
+    void cargarCaraACara();
+    return () => {
+      vigente = false;
+    };
+  }, [jugadorAId, jugadorBId]);
 
   useEffect(() => {
     if (favoritosInicializados) {
@@ -175,7 +188,8 @@ function Jugadores() {
         .h2h-table td { padding:14px 13px; border-bottom:1px solid #eff2ee; color:#59675e; font-size:12px; }
         .h2h-table tr:last-child td { border-bottom:0; }
         .h2h-table .h2h-winner { color:#174c38; font-weight:750; }
-        .h2h-note { margin:18px 0 0; color:#879188; font-size:10px; line-height:1.5; }
+        .h2h-empty, .h2h-error, .h2h-loading { margin:24px 0 0; color:#68766d; font-size:12px; text-align:center; }
+        .h2h-error { color:#a33b32; }
         .jugador-ranking { display:inline-flex; align-items:center; gap:6px; margin:0 0 10px; padding:5px 8px; border-radius:6px; background:#edf4ec; color:#174c38; font-size:11px; font-weight:750; }
         .jugador-ranking small { color:#77877a; font-size:9px; font-weight:700; }
         .jugador-image-credit { display:block; padding:6px 10px; color:#77817a; font-size:9px; text-align:center; }
@@ -344,15 +358,27 @@ function Jugadores() {
           <div className="h2h-player h2h-player-right"><div><span>{jugadorB.circuito} · INDIVIDUALES</span><strong>{jugadorB.nombre}</strong><small className="h2h-ranking">Puesto #{jugadorB.ranking}</small>{jugadorB.imagen && jugadorB.foto && <small className="h2h-photo-credit">Foto: <a href={jugadorB.foto.fuente} target="_blank" rel="noreferrer">{jugadorB.foto.autor}</a> · {jugadorB.foto.licencia}</small>}</div>{jugadorB.imagen && <img src={jugadorB.imagen} alt="" />}</div>
         </div>
 
-        <div className="h2h-table-wrap">
-          <table className="h2h-table">
-            <thead><tr><th>Fecha</th><th>Torneo</th><th>Superficie</th><th>Ganador</th><th>Resultado</th></tr></thead>
-            <tbody>{enfrentamientos.map((partido) => <tr key={partido.id}>
-              <td>{partido.fecha}</td><td>{partido.torneo}</td><td>{partido.superficie}</td><td className="h2h-winner">{partido.ganador}</td><td>{partido.marcador}</td>
-            </tr>)}</tbody>
-          </table>
-        </div>
-        <p className="h2h-note">Rankings individuales consultados el 9 de noviembre de 2026. La tabla de enfrentamientos sigue siendo una demostración con resultados de ejemplo.</p>
+        {cargandoCaraACara ? (
+          <p className="h2h-loading" role="status">Cargando enfrentamientos...</p>
+        ) : errorCaraACara ? (
+          <p className="h2h-error" role="alert">{errorCaraACara}</p>
+        ) : caraACara?.matches.length ? (
+          <div className="h2h-table-wrap">
+            <table className="h2h-table">
+              <thead><tr><th>Fecha</th><th>Torneo</th><th>Ronda</th><th>Superficie</th><th>Ganador</th><th>Resultado</th></tr></thead>
+              <tbody>{caraACara.matches.map((partido) => <tr key={`${partido.date}-${partido.tournament}-${partido.round}`}>
+                <td>{formatearFechaPartido(partido.date)}</td>
+                <td>{partido.tournament}</td>
+                <td>{partido.round}</td>
+                <td>{partido.surface}</td>
+                <td className="h2h-winner">{partido.winner ?? '—'}</td>
+                <td>{partido.score}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="h2h-empty" role="status">Todavía no se enfrentaron</p>
+        )}
       </section>
 
       <PlayerProfile jugador={perfilAbierto} onClose={() => setPerfilAbierto(null)} />

@@ -15,6 +15,7 @@ describe('conversión de jugadores de la API', () => {
       photoAuthor: 'Barcex',
       photoLicense: 'CC BY-SA 4.0',
       photoSource: 'https://example.test/photo',
+      description: null,
     }
 
     expect(aJugador(dto)).toEqual({
@@ -31,6 +32,10 @@ describe('conversión de jugadores de la API', () => {
         licencia: dto.photoLicense,
         fuente: dto.photoSource,
       },
+      descripcion: undefined,
+      autorFoto: dto.photoAuthor,
+      licenciaFoto: dto.photoLicense,
+      fuenteFoto: dto.photoSource,
     })
   })
 
@@ -47,9 +52,14 @@ describe('conversión de jugadores de la API', () => {
       photoAuthor: null,
       photoLicense: null,
       photoSource: null,
+      description: null,
     })
 
     expect(jugador.foto).toBeUndefined()
     expect(jugador.id).toBe('550e8400-e29b-41d4-a716-446655440001')
+    expect(jugador.descripcion).toBeUndefined()
+    expect(jugador.autorFoto).toBeNull()
+    expect(jugador.licenciaFoto).toBeNull()
+    expect(jugador.fuenteFoto).toBeNull()
   })
 })

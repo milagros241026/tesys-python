@@ -1,6 +1,7 @@
 package com.paginaweb.back.Auth;
 
 import java.util.Map;
+import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -44,9 +45,13 @@ public class AuthController {
                     new UsernamePasswordAuthenticationToken(username, req.password()));
             UserDetails user = userDetailsService.loadUserByUsername(username);
             String token = jwtService.generateToken(user);
+            List<String> roles = user.getAuthorities().stream()
+                    .map(authority -> authority.getAuthority().replaceFirst("^ROLE_", ""))
+                    .toList();
             return ResponseEntity.ok(Map.of(
                     "token", token,
                     "username", user.getUsername(),
+                    "roles", roles,
                     "expiresInMs", 3600_000L));
         } catch (AuthenticationException exception) {
             return unauthorized();

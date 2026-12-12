@@ -19,7 +19,10 @@ import jakarta.persistence.Table;
 public class Match {
     public enum MatchStatus {
         SCHEDULED,
-        COMPLETED
+        IN_PROGRESS,
+        COMPLETED,
+        RETIRED,
+        WALKOVER
     }
 
     @Id
@@ -28,11 +31,11 @@ public class Match {
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "player_one_id", nullable = false)
-    private Player playerOne;
+    private Player player1;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "player_two_id", nullable = false)
-    private Player playerTwo;
+    private Player player2;
 
     @ManyToOne
     @JoinColumn(name = "winner_id")
@@ -48,8 +51,8 @@ public class Match {
     @Column(nullable = false)
     private String score;
 
-    @Column(nullable = false)
-    private LocalDate matchDate;
+    @Column(name = "match_date", nullable = false)
+    private LocalDate date;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -58,15 +61,51 @@ public class Match {
     protected Match() {
     }
 
-    public Match(Player playerOne, Player playerTwo, Player winner, Tournament tournament,
-                 String round, String score, LocalDate matchDate, MatchStatus status) {
-        this.playerOne = playerOne;
-        this.playerTwo = playerTwo;
+    public Match(Player player1, Player player2, Player winner, Tournament tournament,
+                 String round, String score, LocalDate date, MatchStatus status) {
+        this.player1 = player1;
+        this.player2 = player2;
         this.winner = winner;
         this.tournament = tournament;
         this.round = round;
         this.score = score;
-        this.matchDate = matchDate;
+        this.date = date;
         this.status = status;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public Player getPlayer1() {
+        return player1;
+    }
+
+    public Player getPlayer2() {
+        return player2;
+    }
+
+    public Player getWinner() {
+        return winner;
+    }
+
+    public Tournament getTournament() {
+        return tournament;
+    }
+
+    public String getRound() {
+        return round;
+    }
+
+    public String getScore() {
+        return score;
+    }
+
+    public LocalDate getDate() {
+        return date;
+    }
+
+    public MatchStatus getStatus() {
+        return status;
     }
 }

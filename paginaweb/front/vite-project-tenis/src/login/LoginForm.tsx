@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { login } from '../services/api'
 
 interface LoginFormProps {
-  onLoginSuccess: (username: string) => void
+  onLoginSuccess: (username: string, roles: string[]) => void
 }
 
 export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
@@ -21,9 +21,10 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
 
       localStorage.setItem('token', data.token)
       localStorage.setItem('username', data.username)
+      localStorage.setItem('roles', JSON.stringify(data.roles))
       localStorage.setItem('expiresAt', String(Date.now() + data.expiresInMs))
 
-      onLoginSuccess(data.username)
+      onLoginSuccess(data.username, data.roles)
     } catch (error) {
       setError(error instanceof Error ? error.message : 'No se pudo conectar con el servidor')
     } finally {

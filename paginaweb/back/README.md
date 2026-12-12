@@ -120,6 +120,8 @@ Si necesitás apuntar a una base distinta (otro host, otra password, etc.), pod�
 Copiá `.env.example` a `.env` y reemplazá los valores de ejemplo antes de iniciar la aplicación. `.env` está excluido de Git; no guardes credenciales reales en `.env.example` ni en archivos versionados.
 
 - `APP_USER` y `APP_PASSWORD` definen la única cuenta habilitada para iniciar sesión. La contraseña se codifica con BCrypt y el backend rechaza cualquier otra combinación.
+- La cuenta configurada tiene el rol `ADMIN`: puede crear, editar y borrar jugadores; las consultas siguen disponibles para cualquier usuario autenticado.
+- Los cambios de jugadores se validan en el servidor. No se puede borrar un jugador que tenga partidos registrados, para conservar el historial.
 - `JWT_SECRET` debe ser una clave aleatoria codificada en Base64 de al menos 32 bytes. Podés generarla con `openssl rand -base64 32`.
 
 El backend no inicia si faltan las credenciales o la clave JWT, para evitar usar valores públicos por defecto.

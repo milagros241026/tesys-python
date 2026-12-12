@@ -8,24 +8,44 @@ import ArgentinaTennis from './components/ArgentinaTennis'
 import RisingStars from './components/RisingStars'
 import Glossary from './components/Glossary'
 import Jugadores from './data/players_list'
+import AdminPlayers from './components/AdminPlayers'
 import LoginForm from './login/LoginForm'
 import { clearSession, isLoggedIn, logout, SESSION_CLEARED_EVENT } from './login/AuthFetch'
 import { useEffect, useState } from 'react'
 import './App.css'
 
+function getStoredRoles(): string[] {
+  const value = localStorage.getItem('roles')
+  if (!value) return []
+
+  try {
+    const roles: unknown = JSON.parse(value)
+    return Array.isArray(roles)
+      ? roles.filter((role): role is string => typeof role === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
+
 function App() {
   const [loggedIn, setLoggedIn] = useState(isLoggedIn)
   const [username, setUsername] = useState(localStorage.getItem('username') ?? 'Invitado')
+  const [roles, setRoles] = useState<string[]>(getStoredRoles)
+  const isAdmin = roles.includes('ADMIN')
 
   useEffect(() => {
     const handleSessionCleared = () => {
       setUsername('Invitado')
+      setRoles([])
       setLoggedIn(false)
     }
 
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === 'token' && event.newValue === null) {
         handleSessionCleared()
+      } else if (event.key === 'roles') {
+        setRoles(getStoredRoles())
       }
     }
 
@@ -56,8 +76,9 @@ function App() {
     }
   }, [loggedIn])
 
-  const handleLoginSuccess = (loggedUsername: string) => {
+  const handleLoginSuccess = (loggedUsername: string, loggedRoles: string[]) => {
     setUsername(loggedUsername)
+    setRoles(loggedRoles)
     setLoggedIn(true)
   }
 
@@ -92,6 +113,7 @@ function App() {
           <a href="#glosario">Glosario</a>
           <a href="#jugadores">Jugadores</a>
           <a href="#marcador">Marcador</a>
+          {isAdmin && <a href="#admin">Administrar</a>}
         </nav>
         <div className="profile-menu">
           <span className="avatar">{username.charAt(0).toUpperCase()}</span>
@@ -166,6 +188,16 @@ function App() {
           </div>
           <Marcador />
         </section>
+
+        {isAdmin && (
+          <section id="admin" className="content-section admin-section" aria-labelledby="admin-titulo">
+            <div className="section-heading">
+              <div><p className="eyebrow">GESTIÓN DEL SITIO</p><h2 id="admin-titulo">Administrar jugadores</h2></div>
+              <span className="section-number">ADMIN</span>
+            </div>
+            <AdminPlayers />
+          </section>
+        )}
       </main>
 
       <footer className="site-footer"><a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Trophy size={16} /></span><span>Tenis<span className="brand-light">Club</span></span></a><span>Hecho para disfrutar cada punto.</span></footer>

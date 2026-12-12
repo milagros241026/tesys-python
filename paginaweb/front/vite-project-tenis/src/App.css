@@ -92,6 +92,20 @@ a { color: inherit; }
 .players-section .jugador-imagen { height: 235px; object-fit: contain; background: #e4ebe5; }
 .players-section .jugador-info h3 { margin-top: 0; font-size: 17px; }
 .players-section .jugador-info p { font-size: 13px; }
+.admin-section { padding-top: 40px; padding-bottom: 82px; }
+.admin-players { display: grid; gap: 16px; }
+.admin-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.admin-toolbar p { color: #77817a; font-size: 13px; }
+.admin-toolbar .MuiButton-root { border-radius: 9px; background: var(--forest); text-transform: none; }
+.admin-toolbar .MuiButton-root:hover { background: var(--forest-deep); }
+.admin-grid { width: 100%; }
+.admin-grid .MuiDataGrid-root { border: 1px solid #e3e9e2; border-radius: 12px; background: white; }
+.admin-grid .MuiDataGrid-columnHeaderTitle { color: #425348; font-weight: 700; }
+.admin-row-actions { display: flex; align-items: center; gap: 2px; }
+.admin-row-actions .MuiIconButton-root { color: #536b5b; }
+.admin-row-actions .MuiIconButton-root:last-child:hover { color: #b23630; }
+.admin-form { display: grid; gap: 15px; padding-top: 12px !important; }
+.admin-field-error { margin: 3px 14px 0; color: #d32f2f; font-size: 12px; }
 .site-footer { display: flex; min-height: 78px; align-items: center; justify-content: space-between; padding: 0 max(5vw, calc((100vw - 1240px) / 2)); border-top: 1px solid #e6ebe4; background: #fff; color: #929b93; font-size: 11px; }
 .footer-brand { font-size: 15px; }
 .footer-brand .brand-mark { width: 27px; height: 27px; border-radius: 8px; }
@@ -116,6 +130,7 @@ a { color: inherit; }
   .section-heading h2 { font-size: 24px; }
   .section-number { font-size: 9px; }
   .players-section .jugador-imagen { height: 260px; }
+  .admin-toolbar { align-items: flex-start; flex-direction: column; }
   .site-footer { padding: 0 22px; }
 }
 @media (max-width: 430px) {

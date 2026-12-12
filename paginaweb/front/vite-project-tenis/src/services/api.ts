@@ -4,6 +4,7 @@ export const SESSION_CLEARED_EVENT = 'tesys:session-cleared'
 export interface LoginResponse {
   token: string
   username: string
+  roles: string[]
   expiresInMs: number
 }
 
@@ -41,6 +42,7 @@ export async function authFetch(path: string, options: RequestInit = {}): Promis
 export function clearSession(): void {
   localStorage.removeItem('token')
   localStorage.removeItem('username')
+  localStorage.removeItem('roles')
   localStorage.removeItem('expiresAt')
   window.dispatchEvent(new Event(SESSION_CLEARED_EVENT))
 }

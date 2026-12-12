@@ -7,11 +7,8 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-import com.paginaweb.back.models.Match;
-import com.paginaweb.back.models.Match.MatchStatus;
 import com.paginaweb.back.models.Player;
 import com.paginaweb.back.models.Tournament;
-import com.paginaweb.back.repositories.MatchRepository;
 import com.paginaweb.back.repositories.PlayerRepository;
 import com.paginaweb.back.repositories.TournamentRepository;
 
@@ -20,21 +17,17 @@ import com.paginaweb.back.repositories.TournamentRepository;
 public class InitialDataLoader implements CommandLineRunner {
     private final PlayerRepository playerRepository;
     private final TournamentRepository tournamentRepository;
-    private final MatchRepository matchRepository;
 
     public InitialDataLoader(PlayerRepository playerRepository,
-                             TournamentRepository tournamentRepository,
-                             MatchRepository matchRepository) {
+                             TournamentRepository tournamentRepository) {
         this.playerRepository = playerRepository;
         this.tournamentRepository = tournamentRepository;
-        this.matchRepository = matchRepository;
     }
 
     @Override
     public void run(String... args) {
         seedPlayers();
         seedTournaments();
-        seedMatches();
     }
 
     private void seedPlayers() {
@@ -74,40 +67,31 @@ public class InitialDataLoader implements CommandLineRunner {
 
     private void seedTournaments() {
         List<Tournament> tournaments = List.of(
-                new Tournament("Australian Open", "Australia", "Melbourne; Grand Slam sobre cancha dura, se disputa en enero."),
-                new Tournament("Roland Garros", "Francia", "París; Grand Slam sobre polvo de ladrillo, se disputa en mayo y junio."),
-                new Tournament("Wimbledon", "Reino Unido", "Londres; el torneo más antiguo, se juega sobre césped."),
-                new Tournament("US Open", "Estados Unidos", "Nueva York; último Grand Slam del año, sobre cancha dura.")
+                new Tournament("Australian Open", "Melbourne Park", "Australia", "Pista dura",
+                        Tournament.Category.GRAND_SLAM, "Melbourne", "Enero",
+                        "Primer Grand Slam del año, conocido por su calor intenso y sus encuentros nocturnos."),
+                new Tournament("Roland Garros", "Stade Roland-Garros", "Francia", "Polvo de ladrillo",
+                        Tournament.Category.GRAND_SLAM, "París", "Mayo - Junio",
+                        "Único Grand Slam sobre polvo de ladrillo, premiado por su exigencia física y técnica."),
+                new Tournament("Wimbledon", "All England Lawn Tennis and Croquet Club", "Reino Unido", "Césped",
+                        Tournament.Category.GRAND_SLAM, "Londres", "Junio - Julio",
+                        "El torneo de tenis más antiguo del mundo, famoso por su césped, tradición y vestimenta blanca."),
+                new Tournament("US Open", "USTA Billie Jean King National Tennis Center", "Estados Unidos",
+                        "Pista dura", Tournament.Category.GRAND_SLAM, "Nueva York", "Agosto - Septiembre",
+                        "Grand Slam disputado en pista dura y reconocido por su ambiente nocturno y su público vibrante."),
+                new Tournament("Mutua Madrid Open", "Caja Mágica", "España", "Polvo de ladrillo",
+                        Tournament.Category.WTA_1000, "Madrid", "Abril - Mayo",
+                        "Torneo WTA 1000 sobre polvo de ladrillo.")
         );
 
         for (Tournament tournament : tournaments) {
-            if (!tournamentRepository.existsByName(tournament.getName())) {
+            var existente = tournamentRepository.findByName(tournament.getName());
+            if (existente.isPresent()) {
+                existente.get().updateFrom(tournament);
+                tournamentRepository.save(existente.get());
+            } else {
                 tournamentRepository.save(tournament);
             }
         }
-    }
-
-    private void seedMatches() {
-        if (matchRepository.count() > 0) {
-            return;
-        }
-
-        Player alcaraz = playerRepository.findByName("Carlos Alcaraz")
-                .orElseThrow(() -> new IllegalStateException("Missing seeded player: Carlos Alcaraz"));
-        Player djokovic = playerRepository.findByName("Novak Djokovic")
-                .orElseThrow(() -> new IllegalStateException("Missing seeded player: Novak Djokovic"));
-        Tournament wimbledon = tournamentRepository.findByName("Wimbledon")
-                .orElseThrow(() -> new IllegalStateException("Missing seeded tournament: Wimbledon"));
-
-        matchRepository.save(new Match(
-                alcaraz,
-                djokovic,
-                alcaraz,
-                wimbledon,
-                "Final",
-                "6-2, 6-2, 7-6(4)",
-                LocalDate.of(2024, 7, 14),
-                MatchStatus.COMPLETED
-        ));
     }
 }

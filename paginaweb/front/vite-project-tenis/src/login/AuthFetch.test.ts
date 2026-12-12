@@ -5,6 +5,7 @@ function stubSession(expiresAt: number) {
   const values = new Map<string, string>([
     ['token', 'test-token'],
     ['username', 'admin'],
+    ['roles', '["ADMIN"]'],
     ['expiresAt', String(expiresAt)],
   ])
   const windowTarget = new EventTarget()
@@ -38,6 +39,7 @@ describe('sesión de usuario', () => {
     expect(isLoggedIn()).toBe(false)
     expect(values.has('token')).toBe(false)
     expect(values.has('username')).toBe(false)
+    expect(values.has('roles')).toBe(false)
     expect(values.has('expiresAt')).toBe(false)
     expect(sessionCleared).toHaveBeenCalledOnce()
   })

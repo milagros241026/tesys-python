@@ -1,5 +1,5 @@
 export interface GrandSlam {
-  id: number;
+  id: string;
   nombre: string;
   pais: string;
   ciudad: string;
