@@ -26,6 +26,7 @@ import com.paginaweb.back.models.Match;
 import com.paginaweb.back.models.Player;
 import com.paginaweb.back.repositories.MatchRepository;
 import com.paginaweb.back.repositories.PlayerRepository;
+import com.paginaweb.back.repositories.UserRepository;
 
 @RestController
 @RequestMapping("/api/players")
@@ -33,10 +34,15 @@ public class PlayerController {
 
     private final PlayerRepository playerRepository;
     private final MatchRepository matchRepository;
+    private final UserRepository userRepository;
 
-    public PlayerController(PlayerRepository playerRepository, MatchRepository matchRepository) {
+    public PlayerController(
+            PlayerRepository playerRepository,
+            MatchRepository matchRepository,
+            UserRepository userRepository) {
         this.playerRepository = playerRepository;
         this.matchRepository = matchRepository;
+        this.userRepository = userRepository;
     }
 
     @GetMapping
@@ -77,10 +83,11 @@ public class PlayerController {
     public ResponseEntity<?> deletePlayer(@PathVariable UUID id) {
         return playerRepository.findById(id)
                 .map(player -> {
-                    if (matchRepository.existsByPlayer1_IdOrPlayer2_Id(id, id)) {
+                    if (matchRepository.existsByPlayer1_IdOrPlayer2_Id(id, id)
+                            || userRepository.existsByFavorites_Id(id)) {
                         return ResponseEntity.status(HttpStatus.CONFLICT)
                                 .body(Map.of("message",
-                                        "No se puede borrar un jugador que tiene partidos registrados"));
+                                        "No se puede borrar un jugador con partidos registrados o guardado como favorito"));
                     }
                     playerRepository.delete(player);
                     return ResponseEntity.noContent().build();

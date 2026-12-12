@@ -1,4 +1,8 @@
 import { useState, type FormEvent } from 'react'
+import { clearSession } from './AuthFetch'
+import RegisterForm from './RegisterForm'
+import { migrarFavoritosLocales } from '../data/favorites'
+import { addFavorite } from '../services/favorites'
 import { login } from '../services/api'
 
 interface LoginFormProps {
@@ -10,10 +14,13 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [registroAbierto, setRegistroAbierto] = useState(false)
+  const [registroExitoso, setRegistroExitoso] = useState(false)
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
+    setRegistroExitoso(false)
     setLoading(true)
 
     try {
@@ -24,12 +31,38 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
       localStorage.setItem('roles', JSON.stringify(data.roles))
       localStorage.setItem('expiresAt', String(Date.now() + data.expiresInMs))
 
+      try {
+        await migrarFavoritosLocales(localStorage, addFavorite)
+      } catch (cause) {
+        clearSession()
+        throw new Error(
+          `No se pudieron sincronizar tus favoritos. Volvé a intentarlo. ${
+            cause instanceof Error ? cause.message : ''
+          }`.trim(),
+          { cause },
+        )
+      }
+
       onLoginSuccess(data.username, data.roles)
     } catch (error) {
       setError(error instanceof Error ? error.message : 'No se pudo conectar con el servidor')
     } finally {
       setLoading(false)
     }
+  }
+
+  if (registroAbierto) {
+    return (
+      <RegisterForm
+        onBackToLogin={() => setRegistroAbierto(false)}
+        onRegistered={(registeredUsername) => {
+          setUsername(registeredUsername)
+          setPassword('')
+          setRegistroAbierto(false)
+          setRegistroExitoso(true)
+        }}
+      />
+    )
   }
 
   return (
@@ -48,6 +81,7 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           required
+          autoComplete="username"
           className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
         />
       </div>
@@ -61,12 +95,19 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          required
+          autoComplete="current-password"
           className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
         />
       </div>
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>
+      )}
+      {registroExitoso && (
+        <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
+          Cuenta creada. Ya podés iniciar sesión.
+        </p>
       )}
 
       <button
@@ -76,6 +117,16 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
       >
         {loading ? 'Ingresando...' : 'Ingresar'}
       </button>
+      <a
+        href="#crear-cuenta"
+        onClick={(event) => {
+          event.preventDefault()
+          setRegistroAbierto(true)
+        }}
+        className="block text-center text-sm font-medium text-blue-700 underline"
+      >
+        Crear cuenta
+      </a>
     </form>
   )
 }

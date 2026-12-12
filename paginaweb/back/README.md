@@ -119,9 +119,10 @@ Si necesitás apuntar a una base distinta (otro host, otra password, etc.), pod�
 
 Copiá `.env.example` a `.env` y reemplazá los valores de ejemplo antes de iniciar la aplicación. `.env` está excluido de Git; no guardes credenciales reales en `.env.example` ni en archivos versionados.
 
-- `APP_USER` y `APP_PASSWORD` definen la única cuenta habilitada para iniciar sesión. La contraseña se codifica con BCrypt y el backend rechaza cualquier otra combinación.
-- La cuenta configurada tiene el rol `ADMIN`: puede crear, editar y borrar jugadores; las consultas siguen disponibles para cualquier usuario autenticado.
-- Los cambios de jugadores se validan en el servidor. No se puede borrar un jugador que tenga partidos registrados, para conservar el historial.
+- `APP_USER` y `APP_PASSWORD` crean la cuenta inicial con rol `ADMIN`; su contraseña se guarda con BCrypt. Si ya existe, se conserva su hash y se asegura el rol administrador.
+- `POST /api/auth/register` permite registrar usuarios con nombre de 3 a 50 caracteres y contraseña de 8 a 72 caracteres. Las cuentas nuevas tienen rol `USER`.
+- Las cuentas y favoritos se guardan en la base de datos. `GET /api/me/favorites`, `PUT /api/me/favorites/{playerId}` y `DELETE /api/me/favorites/{playerId}` usan la identidad del token.
+- Solo `ADMIN` puede crear, editar o borrar jugadores. Las validaciones se ejecutan en el servidor; no se puede borrar un jugador asociado a partidos o favoritos.
 - `JWT_SECRET` debe ser una clave aleatoria codificada en Base64 de al menos 32 bytes. Podés generarla con `openssl rand -base64 32`.
 
 El backend no inicia si faltan las credenciales o la clave JWT, para evitar usar valores públicos por defecto.

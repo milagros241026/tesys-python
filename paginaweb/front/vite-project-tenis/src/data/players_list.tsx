@@ -3,7 +3,7 @@ import { CircularProgress } from '@mui/material';
 import { Star } from 'lucide-react';
 import PlayerProfile from '../components/PlayerProfile';
 import RankingFAQ from '../components/RankingFAQ';
-import { alternarFavorito, guardarFavoritos, leerFavoritos } from './favorites';
+import { useFavoritos } from '../hooks/useFavoritos';
 import { getHeadToHead, type HeadToHeadResponse } from '../services/matches';
 import { getPlayers, type Jugador } from '../services/players';
 import './jugadores.css';
@@ -41,8 +41,6 @@ function Jugadores() {
   const [busqueda, setBusqueda] = useState('');
   const [filtroCircuito, setFiltroCircuito] = useState<FiltroCircuito>('Todos');
   const [ordenJugadores, setOrdenJugadores] = useState<OrdenJugadores>('ranking');
-  const [favoritos, setFavoritos] = useState<string[]>([]);
-  const [favoritosInicializados, setFavoritosInicializados] = useState(false);
   const [soloFavoritos, setSoloFavoritos] = useState(false);
   const [perfilAbierto, setPerfilAbierto] = useState<Jugador | null>(null);
   const [jugadorAId, setJugadorAId] = useState('');
@@ -50,6 +48,14 @@ function Jugadores() {
   const [caraACara, setCaraACara] = useState<HeadToHeadResponse | null>(null);
   const [cargandoCaraACara, setCargandoCaraACara] = useState(true);
   const [errorCaraACara, setErrorCaraACara] = useState<string | null>(null);
+  const {
+    favoritos,
+    cargandoFavoritos,
+    errorFavoritos,
+    idsActualizando,
+    reintentarFavoritos,
+    toggleFavorito,
+  } = useFavoritos();
 
   const jugadorA = jugadores.find((jugador) => jugador.id === jugadorAId) ?? jugadores[0];
   const jugadorB = jugadores.find((jugador) => jugador.id === jugadorBId) ?? jugadores[1] ?? jugadorA;
@@ -68,8 +74,6 @@ function Jugadores() {
         setJugadores(datos);
         setJugadorAId(datos[0]?.id ?? '');
         setJugadorBId(datos[1]?.id ?? datos[0]?.id ?? '');
-        setFavoritos(leerFavoritos(localStorage, datos.map((jugador) => jugador.id)));
-        setFavoritosInicializados(true);
       } catch (error) {
         if (vigente) {
           setError(error instanceof Error ? error.message : 'No se pudieron cargar los jugadores');
@@ -113,16 +117,6 @@ function Jugadores() {
       vigente = false;
     };
   }, [jugadorAId, jugadorBId]);
-
-  useEffect(() => {
-    if (favoritosInicializados) {
-      guardarFavoritos(localStorage, favoritos);
-    }
-  }, [favoritos, favoritosInicializados]);
-
-  const toggleFavorito = (jugadorId: string) => {
-    setFavoritos((actuales) => alternarFavorito(actuales, jugadorId));
-  };
 
   const jugadoresFiltrados = useMemo(() => {
     const termino = busqueda.trim().toLocaleLowerCase('es');
@@ -277,6 +271,12 @@ function Jugadores() {
         />
         <span>Ver solo favoritos</span>
       </label>
+      {errorFavoritos && (
+        <p className="jugadores-vacio" role="alert">
+          No se pudieron sincronizar los favoritos: {errorFavoritos}{' '}
+          <button type="button" onClick={reintentarFavoritos}>Reintentar</button>
+        </p>
+      )}
       <div className="jugadores-contenedor">
         {jugadoresFiltrados.length === 0 ? (
           <p className="jugadores-vacio" role="status">No se encontraron jugadores</p>
@@ -298,7 +298,8 @@ function Jugadores() {
                 <button
                   type="button"
                   className={`favorito-button${favoritos.includes(jugador.id) ? ' favorito-button-activo' : ''}`}
-                  onClick={() => toggleFavorito(jugador.id)}
+                  onClick={() => void toggleFavorito(jugador.id)}
+                  disabled={cargandoFavoritos || Boolean(errorFavoritos) || idsActualizando.has(jugador.id)}
                   aria-label={`${favoritos.includes(jugador.id) ? 'Quitar de favoritos' : 'Agregar a favoritos'}: ${jugador.nombre}`}
                   aria-pressed={favoritos.includes(jugador.id)}
                   title={favoritos.includes(jugador.id) ? 'Quitar de favoritos' : 'Agregar a favoritos'}

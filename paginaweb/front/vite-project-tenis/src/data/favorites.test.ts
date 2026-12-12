@@ -1,49 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { alternarFavorito, guardarFavoritos, leerFavoritos } from './favorites';
+import { alternarFavorito, leerFavoritosLocales, migrarFavoritosLocales } from './favorites';
 
 function createStorage(initialValue: string | null = null) {
   let value = initialValue;
   return {
     getItem: () => value,
-    setItem: (_key: string, nextValue: string) => {
-      value = nextValue;
+    removeItem: () => {
+      value = null;
     },
   };
 }
 
 describe('favoritos de jugadores', () => {
-  it('carga solo IDs UUID que existen en la lista de jugadores', () => {
+  it('lee IDs locales únicos y descarta entradas vacías', () => {
     const storage = createStorage(
-      '550e8400-e29b-41d4-a716-446655440000,550e8400-e29b-41d4-a716-446655440001,invalid',
+      '550e8400-e29b-41d4-a716-446655440000,550e8400-e29b-41d4-a716-446655440001,550e8400-e29b-41d4-a716-446655440000,invalid',
     );
 
-    expect(leerFavoritos(storage, [
-      '550e8400-e29b-41d4-a716-446655440000',
-      '550e8400-e29b-41d4-a716-446655440001',
-      '550e8400-e29b-41d4-a716-446655440002',
-    ])).toEqual([
+    expect(leerFavoritosLocales(storage)).toEqual([
       '550e8400-e29b-41d4-a716-446655440000',
       '550e8400-e29b-41d4-a716-446655440001',
     ])
   });
 
-  it('persiste los favoritos para poder cargarlos nuevamente', () => {
-    const storage = createStorage();
-
-    guardarFavoritos(storage, [
-      '550e8400-e29b-41d4-a716-446655440001',
-      '550e8400-e29b-41d4-a716-446655440003',
-    ]);
-
-    expect(leerFavoritos(storage, [
+  it('migra los favoritos locales y limpia el respaldo solo al completar', async () => {
+    const ids = [
       '550e8400-e29b-41d4-a716-446655440000',
       '550e8400-e29b-41d4-a716-446655440001',
-      '550e8400-e29b-41d4-a716-446655440002',
-      '550e8400-e29b-41d4-a716-446655440003',
-    ])).toEqual([
+    ];
+    const storage = createStorage(`${ids[0]},${ids[1]},${ids[0]}`);
+    const agregados: string[] = [];
+    const agregarFavorito = async (id: string) => {
+      agregados.push(id);
+      return true;
+    };
+
+    await migrarFavoritosLocales(storage, agregarFavorito);
+
+    expect(agregados).toEqual(ids);
+    expect(storage.getItem()).toBeNull();
+  });
+
+  it('conserva los favoritos locales si la sincronización falla', async () => {
+    const ids = [
+      '550e8400-e29b-41d4-a716-446655440000',
       '550e8400-e29b-41d4-a716-446655440001',
-      '550e8400-e29b-41d4-a716-446655440003',
-    ])
+    ];
+    const storage = createStorage(ids.join(','));
+
+    await expect(migrarFavoritosLocales(storage, async (id) => {
+      if (id === ids[1]) throw new Error('API no disponible');
+      return true;
+    })).rejects.toThrow('API no disponible');
+
+    expect(storage.getItem()).toBe(ids.join(','));
   });
 
   it('agrega y quita un jugador sin cambiar los otros favoritos', () => {

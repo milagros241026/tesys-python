@@ -8,6 +8,13 @@ export interface LoginResponse {
   expiresInMs: number
 }
 
+export interface RegisterResponse {
+  id: string
+  username: string
+  role: 'USER'
+  createdAt: string
+}
+
 export async function login(username: string, password: string): Promise<LoginResponse> {
   const response = await fetch(`${apiBaseUrl}/auth/login`, {
     method: 'POST',
@@ -20,6 +27,37 @@ export async function login(username: string, password: string): Promise<LoginRe
   }
 
   return response.json() as Promise<LoginResponse>
+}
+
+export async function register(username: string, password: string): Promise<RegisterResponse> {
+  const response = await fetch(`${apiBaseUrl}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  })
+
+  if (!response.ok) {
+    const body = await response.text()
+    let message = body || 'No se pudo crear la cuenta'
+    if (body) {
+      try {
+        const parsed: unknown = JSON.parse(body)
+        if (
+          typeof parsed === 'object'
+          && parsed !== null
+          && 'message' in parsed
+          && typeof parsed.message === 'string'
+        ) {
+          message = parsed.message
+        }
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error
+      }
+    }
+    throw new Error(message)
+  }
+
+  return response.json() as Promise<RegisterResponse>
 }
 
 export async function authFetch(path: string, options: RequestInit = {}): Promise<Response> {
